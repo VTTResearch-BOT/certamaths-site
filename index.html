@@ -1,0 +1,480 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CertaMaths Engine by Viscous Time Technologies: game mathematics, verified exactly</title>
+<meta name="description" content="Exact return to player, volatility and win odds for slot games, computed by counting every reel combination. For game studios, test labs and maths consultants.">
+<style>
+:root{
+  --ink:#16233B;--ink2:#4A5870;--ink3:#6B778A;--page:#ECF0F3;--paper:#FFFFFF;--rule:#C8D1DA;--soft:#F5F7F9;
+  --brass:#A2752A;--brass2:#7E5A1E;--sim:#3A68A8;--qmc:#2A9D8F;--simband:#DCE5F1;
+  --serif:"Charter","Bitstream Charter","Sitka Text","Cambria",Georgia,serif;
+  --sans:"Segoe UI Variable Text","Segoe UI",system-ui,-apple-system,"Helvetica Neue",Arial,sans-serif;
+  --mono:ui-monospace,"Cascadia Mono",Consolas,"SF Mono",Menlo,monospace;
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+.hero .wrap > *,.sec .wrap > *{min-width:0}
+html{scroll-behavior:smooth}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+body{margin:0;background:var(--page);color:var(--ink);font:16px/1.6 var(--sans);font-variant-numeric:tabular-nums;-webkit-font-smoothing:antialiased}
+a{color:var(--brass2)}
+:focus-visible{outline:3px solid var(--brass);outline-offset:2px}
+.wrap{max-width:1160px;margin:0 auto;padding:0 32px}
+h1,h2,h3{font-family:var(--serif);font-weight:700;letter-spacing:-.01em;margin:0}
+
+/* top bar */
+.bar{background:var(--ink);color:#fff}
+.bar .wrap{display:flex;align-items:center;gap:28px;height:60px}
+.brand{display:flex;align-items:center;gap:14px;font-weight:600;font-size:17px;color:#fff;text-decoration:none;margin-right:auto}
+.brand img{display:block;height:32px;width:auto}
+.brand .pname{padding-left:14px;border-left:1px solid rgba(255,255,255,.35);line-height:1.2}
+@media (max-width:640px){.brand img{height:26px}.brand .pname{font-size:15px}}
+.bar nav{display:flex;gap:22px}
+.bar nav a{color:#C9D3DF;text-decoration:none;font-size:14.5px}
+.bar nav a:hover{color:#fff}
+.btn{display:inline-block;border:0;border-radius:6px;padding:11px 20px;font:600 15px/1.2 var(--sans);text-decoration:none;cursor:pointer}
+.btn.primary{background:var(--brass);color:#fff}.btn.primary:hover{background:var(--brass2)}
+.btn.line{background:none;color:var(--ink);border:1px solid var(--ink2)}.btn.line:hover{border-color:var(--ink);background:var(--paper)}
+.bar .btn{padding:8px 14px;font-size:14px;white-space:nowrap}
+.bar .btn.line{color:#fff;border-color:rgba(255,255,255,.55)}.bar .btn.line:hover{background:rgba(255,255,255,.1);border-color:#fff}
+
+/* hero */
+.hero{background:var(--paper);border-bottom:1px solid var(--rule)}
+.hero .wrap{display:grid;grid-template-columns:5fr 7fr;gap:56px;padding-top:64px;padding-bottom:64px;align-items:start}
+.hero h1{font-size:clamp(34px,4.2vw,52px);line-height:1.08;margin:6px 0 22px;max-width:14ch}
+.hero .promise{font-size:18.5px;line-height:1.6;color:var(--ink2);margin:0 0 30px;max-width:44ch}
+.hero .acts{display:flex;gap:12px;flex-wrap:wrap}
+.hero .for{margin:34px 0 0;color:var(--ink3);font-size:14.5px;max-width:44ch}
+
+/* the race */
+.race{margin:0;border:1px solid var(--rule);border-radius:10px;background:var(--soft);padding:22px 24px 18px}
+.race .game{font-size:14px;color:var(--ink2);margin:0 0 16px}
+.read{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0;border:1px solid var(--rule);border-radius:8px;background:var(--paper)}
+.ro{padding:14px 16px 16px;min-width:0}
+.ro + .ro{border-left:1px solid var(--rule)}
+.ro .lbl{display:flex;align-items:center;gap:8px;font-size:13.5px;color:var(--ink2)}
+.ro .key{display:inline-block;width:18px;height:3px;border-radius:2px}
+.ro.exact .key{background:var(--brass)}.ro.mc .key{background:var(--sim)}.ro.qmc .key{background:var(--qmc)}
+.race > .ro.exact{border:1px solid var(--rule);border-radius:8px;background:var(--paper);margin-bottom:10px}
+.race > .ro.exact .sub{min-height:0}
+.ro .val{display:block;font-size:clamp(22px,2.2vw,29px);font-weight:600;letter-spacing:-.01em;margin:6px 0 4px;white-space:nowrap}
+.ro .val .pct{font-size:.6em;font-weight:500;margin-left:3px;color:var(--ink2)}
+.ro.exact .tail{color:var(--brass)}
+.ro.sim .val .ok{color:var(--brass)}.ro.mc .val .off{color:var(--sim)}.ro.qmc .val .off{color:var(--qmc)}
+.ro .sub{display:block;font-size:13px;color:var(--ink3);line-height:1.45;min-height:2.9em}
+.chart{position:relative;margin:16px 0 6px}
+.chart svg{display:block;width:100%;height:auto;overflow:visible}
+.chart .axis text{font:11.5px var(--sans);fill:var(--ink3)}
+.chart .grid line{stroke:#E1E6EC;stroke-width:1}
+.tip{position:absolute;pointer-events:none;background:var(--ink);color:#fff;font-size:12.5px;line-height:1.4;padding:6px 9px;border-radius:5px;white-space:nowrap;transform:translate(-50%,-115%);opacity:0;transition:opacity .1s}
+.legend{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:12.5px;color:var(--ink2);margin:0 0 4px}
+.legend span{display:inline-flex;align-items:center;gap:7px}
+.legend i{display:inline-block;width:16px;height:3px;border-radius:2px}
+.legend i.band{height:10px;background:var(--simband);border-radius:2px}
+.ctrl{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:12px}
+.ctrl .btn{padding:9px 16px;font-size:14.5px}
+.ctrl .speed{font-size:13px;color:var(--ink3);margin-left:auto}
+.rare{margin:14px 0 0;padding-top:12px;border-top:1px solid var(--rule);font-size:14px;color:var(--ink2)}
+.rare b{color:var(--ink);font-weight:600}
+.verdict{margin:10px 0 0;font-size:14.5px;color:var(--ink);min-height:1.5em}
+
+/* report-style sections: heading column + content column */
+.sec{border-bottom:1px solid var(--rule)}
+.sec .wrap{display:grid;grid-template-columns:3fr 8fr;gap:56px;padding-top:56px;padding-bottom:56px}
+.sec h2{font-size:28px;line-height:1.2}
+.sec .side{color:var(--ink3);font-size:14.5px;margin-top:10px;max-width:24ch}
+.body{max-width:68ch}
+.body > p{margin:0 0 16px}
+.body > p:last-child{margin-bottom:0}
+.sec.white{background:var(--paper)}
+dl.facts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:22px 40px;margin:8px 0 18px}
+dl.facts dt{font-weight:600}
+dl.facts dd{margin:4px 0 0;color:var(--ink2);font-size:15px}
+.note{color:var(--ink3);font-size:14.5px}
+ol.steps{list-style:none;counter-reset:s;padding:0;margin:4px 0 18px}
+ol.steps li{counter-increment:s;display:grid;grid-template-columns:44px 1fr;gap:4px 14px;margin-bottom:22px}
+ol.steps li::before{content:counter(s);grid-row:1 / span 2;font:700 26px/1 var(--serif);color:var(--brass);padding-top:2px}
+ol.steps b{display:block}
+ol.steps span{color:var(--ink2)}
+ul.plain{margin:4px 0 18px;padding-left:20px}
+ul.plain li{margin-bottom:8px}
+table{border-collapse:collapse;width:100%;font-size:15px;margin:6px 0 14px;background:var(--paper)}
+th,td{text-align:left;padding:11px 14px;border-bottom:1px solid var(--rule);vertical-align:top}
+thead th{font-size:13.5px;font-weight:600;color:var(--ink2);border-bottom:2px solid var(--ink)}
+tbody th{font-weight:600}
+td.n,th.n{text-align:right;white-space:nowrap}
+.tablewrap{overflow-x:auto;margin-bottom:22px}
+.tcap{caption-side:top;text-align:left;font-weight:600;font-size:15px;padding:0 0 8px}
+table.bench{table-layout:fixed}table.bench th,table.bench td{padding:10px 10px}table.bench td.n,table.bench th.n{white-space:normal}table.bench thead th:nth-child(2){text-align:center}
+table.bench col.c1{width:25%}table.bench col.c2{width:18%}table.bench col.c3,table.bench col.c4,table.bench col.c5{width:19%}
+td.exact{color:var(--brass2);font-weight:600;vertical-align:middle;text-align:center;background:#FBF6EC;border-left:1px solid var(--rule);border-right:1px solid var(--rule)}
+td.exact .note{font-weight:400}
+details{border-bottom:1px solid var(--rule)}
+details:first-of-type{border-top:1px solid var(--rule)}
+summary{cursor:pointer;list-style:none;padding:15px 34px 15px 0;font-weight:600;position:relative}
+summary::-webkit-details-marker{display:none}
+summary::after{content:"+";position:absolute;right:4px;top:12px;font:400 22px/1 var(--sans);color:var(--ink3)}
+details[open] summary::after{content:"\2212"}
+details p{margin:0 0 16px;color:var(--ink2)}
+.pilot{background:var(--ink);color:#fff;border-bottom:0}
+.pilot h2{color:#fff}.pilot .side{color:#AEB9C7}
+.pilot .body{color:#DCE3EB}.pilot .body li{margin-bottom:6px}
+.pilot .btn.primary{margin-top:10px}
+.pilot code,.body code{font-family:var(--mono);font-size:.92em}
+footer{background:var(--ink);color:#93A0B1;font-size:13.5px;border-top:1px solid #2A3954}
+footer .wrap{display:flex;justify-content:space-between;gap:20px;padding-top:22px;padding-bottom:26px;flex-wrap:wrap}
+footer a{color:#C9D3DF}
+
+@media (max-width:960px){
+  .hero .wrap,.sec .wrap{grid-template-columns:1fr;gap:28px}
+  .hero .wrap{padding-top:40px;padding-bottom:44px}
+  .sec .wrap{padding-top:40px;padding-bottom:40px}
+  .bar nav{display:none}
+  .sec .side{max-width:none}
+}
+@media (max-width:560px){
+  .wrap{padding:0 18px}
+  dl.facts{grid-template-columns:1fr}
+  .race{padding:16px 14px}
+  .chart .axis text{font-size:21px}
+  .bar .wrap{gap:12px}.brand{font-size:15px}.bar .btn{padding:7px 10px;font-size:13px}
+  .ro .val{font-size:27px}
+}
+</style>
+</head>
+<body>
+
+<header class="bar"><div class="wrap">
+  <a class="brand" href="#top" aria-label="CertaMaths Engine by Viscous Time Technologies, back to top"><img src="viscous-time-logo.svg" alt="Viscous Time Technologies" width="123" height="32"><span class="pname">CertaMaths Engine</span></a>
+  <nav aria-label="Sections"><a href="#benchmark">Benchmark</a><a href="#what">What it does</a><a href="#how">How it works</a><a href="#faq">Questions</a></nav>
+  <a class="btn line signin" href="https://api.certamaths.vtt-tech.com" hidden>Client sign-in</a>
+  <a class="btn primary" href="#pilot">Request a pilot</a>
+</div></header>
+
+<main id="top">
+<section class="hero" aria-labelledby="h1"><div class="wrap">
+  <div>
+    <h1 id="h1">Game mathematics, verified exactly.</h1>
+    <p class="promise">CertaMaths Engine computes the return to player, volatility and win odds of slot games by counting every reel combination, in seconds to minutes: no simulation, no sampling error, the same result to the last digit every time.</p>
+    <div class="acts"><a class="btn primary" href="#pilot">Request a pilot</a><a class="btn line" href="sample_report_example_game.pdf" data-sample>See a sample report</a></div>
+    <p class="for">For game studios, test labs and maths consultants. A game-mathematics verification tool: it does not run games for players or take bets.</p>
+  </div>
+
+  <figure class="race" id="race" aria-labelledby="race-cap">
+    <p class="game" id="race-cap"><b>Try it.</b> One example game built by our team, three ways to find its RTP. Press Run: your browser plays it at random with two simulation methods, Monte Carlo and Sobol quasi-Monte Carlo, while the exact figure stays where it is.</p>
+    <div class="ro exact">
+      <span class="lbl"><i class="key" aria-hidden="true"></i>CertaMaths Engine: exact, computed once</span>
+      <span class="val">94.476 <span class="tail">908 808 5</span><span class="pct">%</span></span>
+      <span class="sub">Every one of 497,664 reel combinations counted, in about a second</span>
+    </div>
+    <div class="read">
+      <div class="ro sim mc">
+        <span class="lbl"><i class="key" aria-hidden="true"></i>Monte Carlo</span>
+        <span class="val" id="mcv">&ndash;</span>
+        <span class="sub" id="mcs">Not started</span>
+      </div>
+      <div class="ro sim qmc">
+        <span class="lbl"><i class="key" aria-hidden="true"></i>Sobol quasi-Monte Carlo</span>
+        <span class="val" id="qmv">&ndash;</span>
+        <span class="sub" id="qms">Not started</span>
+      </div>
+    </div>
+    <div class="chart" id="chart">
+      <div class="legend" aria-hidden="true"><span><i style="background:var(--brass)"></i>Exact RTP</span><span><i style="background:var(--sim)"></i>Monte Carlo</span><span><i style="background:var(--qmc)"></i>Sobol quasi-Monte Carlo</span><span><i class="band"></i>Where 95% of Monte Carlo runs land</span></div>
+      <svg id="svg" viewBox="0 0 640 300" role="img" aria-labelledby="svg-t svg-d"><title id="svg-t">Monte Carlo and Sobol RTP estimates against the number of spins</title><desc id="svg-d">Both simulation estimates move around the exact RTP of 94.4769 percent and settle closer to it only slowly as spins increase from one hundred to one hundred million.</desc></svg>
+      <div class="tip" id="tip"></div>
+    </div>
+    <div class="ctrl">
+      <button class="btn primary" id="run" type="button">Run the simulations</button>
+      <button class="btn line" id="again" type="button" hidden>Start again</button>
+      <span class="speed" id="speed"></span>
+    </div>
+    <p class="verdict" id="verdict" aria-live="polite"></p>
+    <p class="rare">Wins of at least 100 times the bet: exact <b>1 in 65,329</b> spins; Monte Carlo so far: <b id="mcr">&ndash;</b>; Sobol so far: <b id="qmr">&ndash;</b></p>
+  </figure>
+</div></section>
+
+<section class="sec white" id="why" aria-labelledby="h-why"><div class="wrap">
+  <div><h2 id="h-why">Why exact matters</h2><p class="side">What the race above shows, in four points.</p></div>
+  <div class="body">
+    <p>Most game maths is checked by simulation: billions of random spins, then an estimate with a margin of error. CertaMaths Engine computes the true figures directly.</p>
+    <dl class="facts">
+      <div><dt>No margin of error</dt><dd>A simulation's RTP stays uncertain in its later decimals, and each extra correct digit costs a hundred times more spins. CertaMaths Engine gives it to about 12 significant digits.</dd></div>
+      <div><dt>Rare wins measured, not guessed</dt><dd>Odds of 1 in a million or 1 in a billion, where simulations see few or no hits, are computed like any other figure.</dd></div>
+      <div><dt>Identical every run</dt><dd>The same game always gives the same figures, on any computer and any number of processor cores, so results can be checked and compared.</dd></div>
+      <div><dt>Fast iteration</dt><dd>Change a reel strip or a pay and see the exact effect in seconds to minutes, not after an overnight simulation.</dd></div>
+      <div><dt>Less computing, less energy</dt><dd>One exact run replaces hours of simulation. For RTP to three decimals on Lantern Lines, it used about 230 times less processor time than the fastest simulation method in our benchmark, and the electricity that goes with it.</dd></div>
+    </dl>
+  </div>
+</div></section>
+
+<section class="sec" id="what" aria-labelledby="h-what"><div class="wrap">
+  <div><h2 id="h-what">What it does</h2></div>
+  <div class="body">
+    <p>CertaMaths Engine reads your game's reels, paytable, paylines or ways, and features, and works out its mathematics exactly. Every reel-stop combination is counted, and free spins and hold-and-win features are solved as exact chains of states. For each game you get:</p>
+    <ul class="plain">
+      <li><b>Return to player (RTP)</b>, overall and broken down into line or ways wins, scatter pays and each feature</li>
+      <li><b>Volatility</b> (standard deviation per spin) and <b>hit frequency</b></li>
+      <li><b>Feature odds:</b> how often each feature triggers and what it pays on average, retriggers included</li>
+      <li><b>Win odds:</b> the chance that one spin pays at least 100, 500, 1,000 or more times the bet</li>
+      <li><b>Bonus buys:</b> the return of each buy option</li>
+      <li><b>The effect of the max-win cap</b> on RTP</li>
+      <li>A <b>PDF report</b> and a <b>JSON result</b> for your own tools</li>
+    </ul>
+    <p class="note">Supported today: line and ways games, wilds, scatters, weighted reels, free spins with retriggers and multipliers, hold and win, sticky wilds and bonus buys.</p>
+  </div>
+</div></section>
+
+<section class="sec white" id="who" aria-labelledby="h-who"><div class="wrap">
+  <div><h2 id="h-who">Who it is for</h2></div>
+  <div class="body">
+    <dl class="facts">
+      <div><dt>Game studios and suppliers</dt><dd>Design and tune games faster, and hand certification a report whose figures are exact.</dd></div>
+      <div><dt>Test labs</dt><dd>An independent exact check of a submitted game's RTP and odds, alongside your own methods.</dd></div>
+      <div><dt>Maths consultants</dt><dd>Exact figures for client games without building and maintaining your own simulator.</dd></div>
+    </dl>
+  </div>
+</div></section>
+
+<section class="sec" id="how" aria-labelledby="h-how"><div class="wrap">
+  <div><h2 id="h-how">How it works</h2></div>
+  <div class="body">
+    <ol class="steps">
+      <li><b>Prepare your game.</b><span>Fill in our spreadsheet template (Excel or CSV) or write the game file in JSON; during a pilot, we can convert your game for you.</span></li>
+      <li><b>Run it.</b><span>Sign in to the web page, drop the file, and start the analysis. Most games finish in seconds to minutes, and progress shows as it runs.</span></li>
+      <li><b>Read and download.</b><span>The exact figures appear on the page; download the PDF report for your records or certification file, and the JSON result for your own tools.</span></li>
+    </ol>
+    <p class="note">Developers can do the same from their own programs through the engine's API, to check many games automatically.</p>
+  </div>
+</div></section>
+
+<section class="sec white" id="ways" aria-labelledby="h-ways"><div class="wrap">
+  <div><h2 id="h-ways">Two ways to use it</h2></div>
+  <div class="body">
+    <div class="tablewrap"><table>
+      <thead><tr><th scope="col"><span class="note">&nbsp;</span></th><th scope="col">Hosted</th><th scope="col">On-site</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">Where it runs</th><td>On our secure server</td><td>On your own computer or server</td></tr>
+        <tr><th scope="row">How you use it</th><td>A web address and your access key</td><td>The same web page, on your own machine</td></tr>
+        <tr><th scope="row">Your game files</th><td>Sent over an encrypted connection, deleted once your result is delivered</td><td>Never leave your building; the engine makes no outside connections</td></tr>
+        <tr><th scope="row">Set-up</th><td>None</td><td>One command, with Docker or without</td></tr>
+        <tr><th scope="row">Best for</th><td>Quick start, small teams</td><td>Test labs and studios with strict confidentiality rules</td></tr>
+      </tbody>
+    </table></div>
+    <p class="note">In both, results are removed from the engine as soon as they are delivered to you, and each client sees only their own analyses. The engine runs on anything from a laptop to a large server; it has been tested on up to 64 processor cores, with the same figures to the last digit on every one.</p>
+  </div>
+</div></section>
+
+<section class="sec" id="benchmark" aria-labelledby="h-bench"><div class="wrap">
+  <div><h2 id="h-bench">Benchmark: exact against simulation</h2><p class="side">Measured on two example games built by our team for testing, all methods on the same computer.</p></div>
+  <div class="body">
+    <p>We compared CertaMaths Engine with three simulation methods:</p>
+    <ul class="plain">
+      <li><b>Studio method:</b> the base game is counted exactly and only the free-spin feature is simulated</li>
+      <li><b>Monte Carlo:</b> every spin is simulated in full</li>
+      <li><b>Sobol quasi-Monte Carlo:</b> Monte Carlo with evenly spread instead of random numbers, to converge faster</li>
+    </ul>
+    <p>We wrote a fast C++ simulator for each method for this comparison; the Monte Carlo one plays 17 to 21 million spins a second.</p>
+    <p>Each table shows how long each method takes to reach a given accuracy in RTP, 95 times out of 100.</p>
+    <div class="tablewrap"><table class="bench">
+      <caption class="tcap">Example game: 5 reels, 5 lines, free spins with a growing multiplier (RTP 94.476 908 808 5%)</caption>
+      <colgroup><col class="c1"><col class="c2"><col class="c3"><col class="c4"><col class="c5"></colgroup>
+      <thead><tr><th scope="col">Accuracy wanted</th><th scope="col" class="n">CertaMaths Engine</th><th scope="col" class="n">Studio method</th><th scope="col" class="n">Monte Carlo</th><th scope="col" class="n">Sobol quasi-Monte Carlo</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">RTP within &plusmn;0.1 points</th><td class="n exact" rowspan="5">0.3 s<br><span class="note">every figure, exact</span></td><td class="n">0.5 s</td><td class="n">2 s</td><td class="n">1 s</td></tr>
+        <tr><th scope="row">&plusmn;0.01 points</th><td class="n">52 s</td><td class="n">4 min</td><td class="n">1.6 min</td></tr>
+        <tr><th scope="row">&plusmn;0.001 points</th><td class="n">1.5 hours</td><td class="n">6.6 hours</td><td class="n">2.7 hours</td></tr>
+        <tr><th scope="row">&plusmn;0.0001 points</th><td class="n">6 days</td><td class="n">27 days</td><td class="n">11 days</td></tr>
+        <tr><th scope="row">All 12 digits</th><td class="n">billions of years</td><td class="n">billions of years</td><td class="n">billions of years</td></tr>
+      </tbody>
+    </table></div>
+    <div class="tablewrap"><table class="bench">
+      <caption class="tcap">Lantern Lines: 5 reels, 10 lines, scatter pays, free spins with retriggers (RTP 96.140 713 924 7%)</caption>
+      <colgroup><col class="c1"><col class="c2"><col class="c3"><col class="c4"><col class="c5"></colgroup>
+      <thead><tr><th scope="col">Accuracy wanted</th><th scope="col" class="n">CertaMaths Engine</th><th scope="col" class="n">Studio method</th><th scope="col" class="n">Monte Carlo</th><th scope="col" class="n">Sobol quasi-Monte Carlo</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">RTP within &plusmn;0.1 points</th><td class="n exact" rowspan="6">8 s<br><span class="note">every figure, exact</span></td><td class="n">0.2 s</td><td class="n">3 s</td><td class="n">1.4 s</td></tr>
+        <tr><th scope="row">&plusmn;0.01 points</th><td class="n">19 s</td><td class="n">5 min</td><td class="n">2.4 min</td></tr>
+        <tr><th scope="row">&plusmn;0.001 points</th><td class="n">31 min</td><td class="n">8 hours</td><td class="n">4 hours</td></tr>
+        <tr><th scope="row">&plusmn;0.0001 points</th><td class="n">2.2 days</td><td class="n">34 days</td><td class="n">16 days</td></tr>
+        <tr><th scope="row">Odds of a 1,000&times; win (1 in 3.3 billion), to &plusmn;10%</th><td class="n">not measured</td><td class="n">17 hours</td><td class="n">not measured</td></tr>
+        <tr><th scope="row">All 12 digits</th><td class="n">billions of years</td><td class="n">billions of years</td><td class="n">billions of years</td></tr>
+      </tbody>
+    </table></div>
+    <p>For a rough RTP, simulation is quick, and the studio method is quickest of all. Every further digit costs every simulation method a hundred times more time, because their error shrinks only with the square root of the work. The studio method is 4 to 15 times faster than plain Monte Carlo on these games and Sobol about twice as fast, which shortens days but does not change that. CertaMaths Engine gives every figure, rare win odds included, in one run of seconds.</p>
+    <p class="note">How we measured: each simulator was first checked against the exact figures (2 billion Monte Carlo spins per game, and the feature values per scatter count, agreed within their margins of error). Accuracy was measured over 16 independent runs per method, and from the spread of 10 to 100 million simulated features per scatter count for the studio method, with its features shared out between scatter counts in the most efficient way. Times are the work needed divided by the measured speed, on 2 processor threads for every method; the studio method's time excludes counting the base game. More processor cores shorten every method. On our 13 validation games CertaMaths Engine takes from 3 seconds to 10 minutes here, and it was tested on servers of up to 64 processor cores, with the same figures to the last digit on any number of cores.</p>
+  </div>
+</div></section>
+
+<section class="sec white" id="report" aria-labelledby="h-report"><div class="wrap">
+  <div><h2 id="h-report">What the report contains</h2><p class="side"><a href="sample_report_example_game.pdf" data-sample>Open the sample report (PDF)</a></p></div>
+  <div class="body">
+    <p>Each analysis produces a PDF report of two to three pages, ready for a certification file or a design review:</p>
+    <ul class="plain">
+      <li>The game's identity: name, layout, number of combinations evaluated and a fingerprint (SHA-256) that ties the report to the exact game file</li>
+      <li>Key figures: RTP, hit frequency, standard deviation and feature trigger odds</li>
+      <li>RTP broken down by source, with each source's share of the total</li>
+      <li>Feature tables: odds and expected win for each trigger level</li>
+      <li>Win odds by multiple of the bet</li>
+      <li>Every figure again at full precision, for exact comparison with other tools</li>
+    </ul>
+    <p class="note">The same figures come as a JSON file for spreadsheets and in-house tools.</p>
+  </div>
+</div></section>
+
+<section class="sec pilot" id="pilot" aria-labelledby="h-pilot"><div class="wrap">
+  <div><h2 id="h-pilot">Pilot programme</h2><p class="side">A small number of pilots with studios and test labs.</p></div>
+  <div class="body">
+    <p>A pilot runs for a fixed period on your own games, hosted or on-site, under a mutual NDA and a short pilot agreement. During the pilot you get:</p>
+    <ul class="plain">
+      <li>Access to the engine and the web page for your team</li>
+      <li>Conversion of your first games into our format, if you need it</li>
+      <li>A walkthrough of your first reports with our team</li>
+      <li>Direct support by e-mail</li>
+    </ul>
+    <p>Write to <a href="mailto:info.certamaths@vtt-tech.com" style="color:#fff"><code>info.certamaths@vtt-tech.com</code></a> with your company name, the kind of games you build or test, and whether you prefer hosted or on-site.</p>
+    <a class="btn primary" href="mailto:info.certamaths@vtt-tech.com?subject=Pilot%20request%3A%20CertaMaths%20Engine">Request a pilot</a>
+  </div>
+</div></section>
+
+<section class="sec" id="faq" aria-labelledby="h-faq"><div class="wrap">
+  <div><h2 id="h-faq">Questions</h2></div>
+  <div class="body">
+    <details><summary>Does CertaMaths Engine replace certification by a test lab?</summary><p>No. It gives exact figures for design, review and your certification file; certification itself stays with accredited labs, which can also use CertaMaths Engine as an independent check.</p></details>
+    <details><summary>Is this a gambling product?</summary><p>No. CertaMaths Engine is a mathematics tool for studios and labs. It does not run games for players, take bets or handle player funds.</p></details>
+    <details><summary>Will its RTP agree with our simulation?</summary><p>A correct simulation converges to the exact figure; any difference beyond its margin of error points to a mistake in one of the two, which is worth finding before certification.</p></details>
+    <details><summary>How large a game can it handle?</summary><p>Up to 20 billion reel combinations per game in the current version. Most games finish in seconds to minutes; very large ones can take longer.</p></details>
+    <details><summary>Our game has a mechanic not listed here.</summary><p>Tell us about it. New mechanics are added to the engine over time, and pilots help us decide which come first.</p></details>
+    <details><summary>Who can see our games?</summary><p>Hosted: only the engine, during the analysis; results are deleted once delivered. On-site: nobody outside your company, as the engine makes no outside connections.</p></details>
+    <details><summary>How is it priced?</summary><p>Pilots are free of charge. After the pilot programme, new clients start with a 7-day free trial and then choose a monthly, quarterly or yearly licence. Ask us for current prices.</p></details>
+    <details><summary>Is the race above a real simulation?</summary><p>Yes. Your browser plays our example game with the same rules the engine uses, with two real simulation methods side by side, and nothing is sent anywhere. Each run takes a different path: Sobol is about twice as accurate as Monte Carlo on average, but in a single run either can be closer at a given moment. The band shows where 95 out of 100 Monte Carlo runs would be after each number of spins.</p></details>
+  </div>
+</div></section>
+</main>
+
+<footer><div class="wrap">
+  <span>CertaMaths Engine by Viscous Time Technologies</span>
+  <span><a href="mailto:info.certamaths@vtt-tech.com">info.certamaths@vtt-tech.com</a> &middot; <a href="https://vtt-tech.com">vtt-tech.com</a></span>
+</div></footer>
+
+<script>
+"use strict";
+/* The example game, with the engine's rules: lines pay left to right, the wild (W) substitutes and pays as the top
+   symbol, scatters (S) pay anywhere; 3, 4 or 5 scatters give 10, 12 or 15 free spins on the same reels, where only line
+   wins pay, times a multiplier that starts at 1 and grows by 1 after each winning free spin; max win 5,000x the bet.
+   Its exact RTP is 94.476 908 808 5% and its standard deviation 3.265 456 per spin. */
+const EXACT=0.9447690880851871, SD=3.265456302912317;
+const G=(()=>{
+  const R=[["H1","A","K","S","Q","J","H2","A","W","K","Q","J"],["H2","K","A","Q","S","J","H1","K","W","A","Q","J"],["H1","Q","J","A","K","S","H2","Q","W","J","A","K"],["H2","J","Q","K","A","S","H1","J","W","Q","K","A"],["H1","A","Q","K","J","S","H2","A","W","Q","K","J"]];
+  const PAY={H1:[.7,3.5,14],H2:[.5,2.5,10],A:[.3,1,3],K:[.3,1,3],Q:[.25,.6,2.5],J:[.2,.6,2.5],W:[.7,3.5,14]};
+  const LINES=[[1,1,1,1,1],[0,0,0,0,0],[2,2,2,2,2],[0,1,2,1,0],[2,1,0,1,2]];
+  const lineWin=s=>{let best=0,w=0;while(w<5&&s[w]==="W")w++;if(w>=3)best=PAY.W[w-3];
+    if(w<5&&s[w]!=="S"){const t=s[w];let k=w;while(k<5&&(s[k]===t||s[k]==="W"))k++;if(k>=3)best=Math.max(best,PAY[t][k-3]);}return best;};
+  const N=248832, LW=new Float64Array(N), SC=new Uint8Array(N); let id=0;
+  for(let a=0;a<12;a++)for(let b=0;b<12;b++)for(let c=0;c<12;c++)for(let d=0;d<12;d++)for(let e=0;e<12;e++,id++){
+    const st=[a,b,c,d,e],win=st.map((x,r)=>[R[r][x],R[r][(x+1)%12],R[r][(x+2)%12]]);
+    let lw=0;for(const L of LINES)lw+=lineWin([win[0][L[0]],win[1][L[1]],win[2][L[2]],win[3][L[3]],win[4][L[4]]]);
+    let sc=0;for(const col of win)for(const x of col)if(x==="S")sc++;
+    LW[id]=lw;SC[id]=sc;}
+  return {N,LW,SC,SCAT:[0,0,0,1,5,25],AWARD:[0,0,0,10,12,15]};
+})();
+function makeRng(){const s=new Uint32Array(4);crypto.getRandomValues(s);let[a,b,c,d]=s;
+  return()=>{a>>>=0;b>>>=0;c>>>=0;d>>>=0;let t=(a+b)|0;a=b^(b>>>9);b=(c+(c<<3))|0;c=(c<<21)|(c>>>11);d=(d+1)|0;t=(t+d)|0;c=(c+t)|0;return(t>>>0)/4294967296;};}
+/* one paid spin from 80 numbers in [0,1): 5 for the base game's reel stops, then 5 for each free spin */
+function spinU(u){const st=k=>Math.min(11,(u(k)*12)|0),ix=o=>(((st(o)*12+st(o+1))*12+st(o+2))*12+st(o+3))*12+st(o+4);
+  const i=ix(0),sc=G.SC[i];let w=G.LW[i]+G.SCAT[sc];
+  if(sc>=3){const n=G.AWARD[sc];let m=1;for(let k=0;k<n;k++){const lw=G.LW[ix(5+5*k)];if(lw>0){w+=m*lw;m++;}}}
+  return w>5000?5000:w;}
+/* Monte Carlo: independent random numbers */
+function makeMC(){const r=makeRng(),u=()=>r();return()=>spinU(u);}      // draws only the numbers a spin uses
+/* Sobol quasi-Monte Carlo: the Sobol sequence (Joe-Kuo direction numbers, 80 dimensions), randomly shifted */
+const SOBOL=(()=>{const b=atob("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"),a=new Uint32Array(b.length/4);for(let i=0;i<a.length;i++)a[i]=(b.charCodeAt(4*i)|b.charCodeAt(4*i+1)<<8|b.charCodeAt(4*i+2)<<16|b.charCodeAt(4*i+3)<<24)>>>0;return a;})();
+function makeQMC(){const x=new Uint32Array(80),sh=new Uint32Array(80),u=d=>((x[d]^sh[d])>>>0)/4294967296;crypto.getRandomValues(sh);let i=0;
+  return()=>{if(i>0){let c=0,m=i-1;while(m&1){m>>>=1;c++;}for(let d=0;d<80;d++)x[d]^=SOBOL[d*31+c];}i++;return spinU(u);};}
+
+/* chart */
+const $=id=>document.getElementById(id), svg=$("svg"), NS="http://www.w3.org/2000/svg";
+const W=640,H=300,ML=48,MR=16,MT=12,MB=46, X0=2,X1=8, Y0=92.5,Y1=96.5, END=1e8;
+const xs=n=>ML+(Math.log10(n)-X0)/(X1-X0)*(W-ML-MR), ys=v=>MT+(Y1-v)/(Y1-Y0)*(H-MT-MB);
+const clampY=v=>Math.max(Y0-8,Math.min(Y1+8,v));   // the plot area is clipped; this only keeps coordinates small
+const el=(t,a,p)=>{const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);(p||svg).appendChild(e);return e;};
+const grid=el("g",{class:"grid"}),axis=el("g",{class:"axis"});
+for(let v=93;v<=96;v+=1){el("line",{x1:ML,x2:W-MR,y1:ys(v),y2:ys(v)},grid);el("text",{x:ML-8,y:ys(v)+4,"text-anchor":"end"},axis).textContent=v+"%";}
+const XL={2:"100",3:"1,000",4:"10k",5:"100k",6:"1 million",7:"10 million",8:"100 million"};
+for(let k=X0;k<=X1;k++){el("line",{x1:xs(10**k),x2:xs(10**k),y1:MT,y2:H-MB},grid);el("text",{x:xs(10**k),y:H-MB+18,"text-anchor":k===X0?"start":k===X1?"end":"middle"},axis).textContent=XL[k];}
+el("text",{x:(ML+W-MR)/2,y:H-4,"text-anchor":"middle"},axis).textContent="Spins played by each method (log scale)";
+const clip=el("clipPath",{id:"plot"},el("defs",{}));el("rect",{x:ML,y:MT,width:W-ML-MR,height:H-MT-MB},clip);
+const plot=el("g",{"clip-path":"url(#plot)"});
+let up="",dn="";for(let i=0;i<=140;i++){const n=10**(X0+(X1-X0)*i/140),h=196*SD/Math.sqrt(n);
+  up+=(i?"L":"M")+xs(n).toFixed(1)+","+ys(clampY(100*EXACT+h)).toFixed(1);dn="L"+xs(n).toFixed(1)+","+ys(clampY(100*EXACT-h)).toFixed(1)+dn;}
+el("path",{d:up+dn+"Z",fill:"var(--simband)"},plot);
+el("line",{x1:ML,x2:W-MR,y1:ys(100*EXACT),y2:ys(100*EXACT),stroke:"var(--brass)","stroke-width":2},plot);
+const M={mc:{col:"var(--sim)",val:"mcv",sub:"mcs",rare:"mcr",name:"Monte Carlo",make:makeMC},qmc:{col:"var(--qmc)",val:"qmv",sub:"qms",rare:"qmr",name:"Sobol",make:makeQMC}};
+for(const k in M){M[k].path=el("path",{d:"",fill:"none",stroke:M[k].col,"stroke-width":2,"stroke-linejoin":"round","stroke-linecap":"round"},plot);
+  M[k].dot=el("circle",{r:4.5,fill:M[k].col,stroke:"#fff","stroke-width":2,visibility:"hidden"});}
+const hv=el("line",{y1:MT,y2:H-MB,stroke:"var(--ink3)","stroke-width":1,"stroke-dasharray":"3 3",visibility:"hidden"});
+
+/* run */
+const fmt=n=>Math.round(n).toLocaleString("en-US");
+const EXS=(100*EXACT).toFixed(7);
+function digits(est,cls){const s=est.toFixed(4);let k=0;while(k<s.length&&s[k]===EXS[k])k++;
+  return {html:`<span class="ok">${s.slice(0,k)}</span><span class="off">${s.slice(k)}</span><span class="pct">%</span>`,agree:s.slice(0,k).replace(/\./,"").length};}
+let n=0,next=100,raf=0,running=false,tSpent=0,done=0;
+function reset(){n=0;next=100;tSpent=0;done=0;
+  for(const k in M){const x=M[k];Object.assign(x,{s:0,big:0,pts:[],gen:x.make()});x.path.setAttribute("d","");x.dot.setAttribute("visibility","hidden");
+    $(x.val).innerHTML="&ndash;";$(x.sub).textContent="Not started";$(x.rare).textContent="\u2013";}
+  $("verdict").textContent="";$("speed").textContent="";}
+function draw(){const ag={};
+  for(const k in M){const x=M[k],m=100*x.s/n;let d="";for(const [a,v] of x.pts)d+=(d?"L":"M")+xs(a).toFixed(1)+","+ys(clampY(v)).toFixed(1);
+    d+="L"+xs(n).toFixed(1)+","+ys(clampY(m)).toFixed(1);x.path.setAttribute("d",d);
+    x.dot.setAttribute("cx",xs(n));x.dot.setAttribute("cy",ys(clampY(m)));x.dot.setAttribute("visibility",m>=Y0&&m<=Y1?"visible":"hidden");
+    const dg=digits(m);$(x.val).innerHTML=dg.html;ag[k]=dg.agree;const off=Math.abs(m-100*EXACT);
+    $(x.sub).textContent=`${fmt(n)} spins, off by ${off<0.001?off.toFixed(5):off<0.01?off.toFixed(4):off.toFixed(3)} points`;
+    $(x.rare).textContent=x.big?`1 in ${fmt(n/x.big)} (${fmt(x.big)} seen)`:"none seen yet";}
+  return ag;}
+const pl=d=>d===1?"digit":"digits";
+function frame(){
+  const t0=performance.now();
+  while(performance.now()-t0<14&&n<END){
+    const lim=Math.min(next,n+100000,END),c=lim-n;
+    for(const k in M){const x=M[k],g=x.gen;let s=0,b=0;for(let i=0;i<c;i++){const w=g();s+=w;if(w>=100)b++;}x.s+=s;x.big+=b;}
+    n=lim;done+=2*c;
+    if(n>=next){for(const k in M)M[k].pts.push([n,100*M[k].s/n]);next=Math.ceil(next*1.12);}
+  }
+  tSpent+=performance.now()-t0;
+  if(tSpent>300)$("speed").textContent=`Your browser: about ${(done/tSpent/1000).toFixed(1)} million spins a second`;
+  const ag=draw();
+  if(n>=END){running=false;$("run").textContent="Finished";$("run").disabled=true;
+    $("verdict").textContent=`After 100 million random spins each, Monte Carlo agrees with the exact RTP to ${ag.mc} ${pl(ag.mc)} and Sobol to ${ag.qmc}. Each further digit needs about a hundred times more spins; CertaMaths Engine gives about 12.`;return;}
+  if(running)raf=requestAnimationFrame(frame);
+}
+$("run").addEventListener("click",()=>{
+  if(running){running=false;cancelAnimationFrame(raf);$("run").textContent="Continue";const ag=draw();
+    $("verdict").textContent=`Paused after ${fmt(n)} spins each: Monte Carlo agrees with the exact RTP to ${ag.mc} ${pl(ag.mc)} so far, Sobol to ${ag.qmc}.`;return;}
+  running=true;$("run").textContent="Pause";$("again").hidden=false;$("verdict").textContent="";raf=requestAnimationFrame(frame);});
+$("again").addEventListener("click",()=>{running=false;cancelAnimationFrame(raf);reset();$("run").disabled=false;$("run").textContent="Run the simulations";$("again").hidden=true;});
+reset();
+
+/* hover: both estimates at the nearest recorded point */
+const tip=$("tip"),box=$("chart");
+const hide=()=>{tip.style.opacity=0;hv.setAttribute("visibility","hidden");};
+svg.addEventListener("pointermove",e=>{
+  const P=M.mc.pts;if(!P.length)return;
+  const r=svg.getBoundingClientRect(),x=(e.clientX-r.left)/r.width*W;if(x<ML||x>W-MR){hide();return;}
+  const t=X0+(x-ML)/(W-ML-MR)*(X1-X0);let bi=0;for(let i=1;i<P.length;i++)if(Math.abs(Math.log10(P[i][0])-t)<Math.abs(Math.log10(P[bi][0])-t))bi=i;
+  if(Math.abs(Math.log10(P[bi][0])-t)>0.25){hide();return;}
+  const px=xs(P[bi][0]);hv.setAttribute("x1",px);hv.setAttribute("x2",px);hv.setAttribute("visibility","visible");
+  tip.innerHTML=`${fmt(P[bi][0])} spins each<br>Monte Carlo ${P[bi][1].toFixed(4)}%<br>Sobol ${M.qmc.pts[bi][1].toFixed(4)}%<br>Exact 94.4769%`;
+  const br=box.getBoundingClientRect();tip.style.left=(r.left-br.left+px/W*r.width)+"px";tip.style.top=(r.top-br.top+0.35*r.height)+"px";tip.style.opacity=1;});
+svg.addEventListener("pointerleave",hide);
+/* sample report: opens the PDF next to this page; if the page was opened on its own, from the copy built in */
+const SAMPLE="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JcYnZb8fJ9NxLIXumTuBS+I1o1LCaCKYyHhajn+XkqP5ebyivWJ2D0MXY/HOpEGHIAO9BuP86sB5Y7GGcbS16PrWw061SOC2wePw88ocut7HX8UpbR5VY/mRGmRV9VZWx+FCZmt6D4wvB7mVU3uSZ0Ga4HecAL8bHNz11jdox6lw8M415kGDM8Nz3R+2aB1UUsN2uE2sGqzjyN4ewyT/mObaCT4JtSA6lhF4j74xNUhdg6tMhxdO7kkqAsgprqO9Jq6cExFPjW/bFnZq31t05+HaWXMY+Lp+e1A+fDXUoRp3SqvhcLk9jscZ1P0BrZxOnHiP9ggWsb123nQBc6u0nA+kOAyja4NKy5DewengyCYmzxBXi3gdTowuzIONaetrqevrcKacTovOtPeLUEoHEt5L+9ncQ9VIpQl8MGClrs0BnDr0bfRWOegd1psxQ1Z6zMuc0LiLJ4krae0RtAEXLnuV3gNaa+yQA9PmckFmoycZe70JVjj7xgQNGnbWVOicsVAZi46s9axgJGGnKUC58WzaYeWHM+t0Ju/QQq+Vj4fos+Y6reoen+oXN6rDEBtc903gauzpzB4DF6Oz2vtsaABfbiPRLemnTHv+fmETStIWvSMQLl7D8+HS8gMcUOr5hgLvUXtoZNdhyDAN8h6t3K/OBiFCoQ5eG13hGN4Psz/ro5hSQpOpPMftuVN6j7azSvspQJ9+fHvNRQaNdM2kyuOtrHSoekarSrbwz08/f4CdsQe4u/qMRwfOWB92QcjbTlbo7t4QeKuftrWv+MtzwuN+qBqp9ziV1IUj8cGYHjOXYQeGKx81PFPT/3cCQgjqeK0y3nItSD6v6ZcrNGeMiKnlza9xXvrpeun0TyYZbl1Mh3bw6hllpZsrKIGfPNQGHWjjwaPz8efO7PyDtLgZS9BKn1m4fI/7YawQe9SnemxBQqvuEZR2Xraxsm2GiqOGHAm+SKgCjdBtx03keqxDhZdgcR/qobED1tCsLdZqKBSBQiu3xobnx5PY/we1nhaqZW5kc3RyZWFtCmVuZG9iagoxMiAwIG9iago8PCAvVHlwZSAvWFJlZiAvTGVuZ3RoIDQyIC9GaWx0ZXIgL0ZsYXRlRGVjb2RlIC9EZWNvZGVQYXJtcyA8PCAvQ29sdW1ucyA0IC9QcmVkaWN0b3IgMTIgPj4gL1cgWyAxIDIgMSBdIC9JbmZvIDMgMCBSIC9Sb290IDIgMCBSIC9TaXplIDEzIC9JRCBbPDQzNmY4YTQ0NDIzY2ZjYTIzZTA4NzIwZGJhZmYxY2NiPjw2ZTI2Y2VlOTllMDRlNTc1OWI4ZmMwOGI3M2MyZGJkOD5dID4+CnN0cmVhbQp4nGNiYGBgYGJk4AcRnxiYGBgYGAkQ/xm3/mRi4JjFwMTAcZEBAGD2BU4KZW5kc3RyZWFtCmVuZG9iagpzdGFydHhyZWYKNDM4NQolJUVPRgo=";
+for(const a of document.querySelectorAll("a[data-sample]"))a.addEventListener("click",async e=>{
+  if(location.protocol!=="file:"){try{const r=await fetch(a.getAttribute("href"),{method:"HEAD"});if(r.ok)return;}catch(_){}}
+  e.preventDefault();const b=atob(SAMPLE),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);
+  window.open(URL.createObjectURL(new Blob([u],{type:"application/pdf"})),"_blank");});
+</script>
+</body>
+</html>
