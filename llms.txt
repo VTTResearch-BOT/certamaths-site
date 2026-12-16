@@ -1,0 +1,23 @@
+# CertaMaths Engine by Viscous Time Technologies
+
+> Slot game mathematics, verified exactly. CertaMaths Engine computes the return to player (RTP), volatility and win odds of slot games by counting every reel combination, in seconds to minutes: no simulation, no sampling error, the same result to the last digit every time.
+
+## What it does
+
+- Reads a game's reels, paytable, paylines or ways, and features, and counts every reel-stop combination; free spins and hold-and-win features are solved as exact chains of states.
+- Reports RTP (overall and by line or ways wins, scatter pays and each feature), volatility and hit frequency, feature odds, win odds (the chance one spin pays at least 100, 500, 1,000 or more times the bet), bonus-buy returns and the effect of the max-win cap.
+- Supports line and ways games, wilds, scatters, weighted reels, free spins with retriggers and multipliers, hold and win, sticky wilds and bonus buys; up to 20 billion reel combinations per game.
+- Results as a PDF report and JSON, with an API to check many games automatically.
+- Hosted (on our secure server) or on-site (on the client's own computer or server, with no outside connections).
+- A mathematics tool for studios and labs: it does not run games for players, take bets or handle player funds, and it does not replace certification by accredited test labs.
+
+## Who it is for
+
+Game studios and suppliers, test labs and maths consultants.
+
+## Pilots and contact
+
+- Free pilots with a small number of studios and test labs, hosted or on-site, under a mutual NDA.
+- Product page: https://certamaths.vtt-tech.com/
+- Company: https://vtt-tech.com/
+- Contact: info.certamaths@vtt-tech.com
